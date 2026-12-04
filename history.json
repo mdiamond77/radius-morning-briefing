@@ -1,12 +1,6 @@
 {
   "Teaneck": [
     {
-      "date": "2026-10-14",
-      "sessions": 25,
-      "avg_pages": 8.2,
-      "avg_score": 3.0
-    },
-    {
       "date": "2026-10-15",
       "sessions": 37,
       "avg_pages": 7.0,
@@ -178,6 +172,12 @@
       "date": "2026-12-02",
       "sessions": 21,
       "avg_pages": 8.9,
+      "avg_score": 3.0
+    },
+    {
+      "date": "2026-12-03",
+      "sessions": 28,
+      "avg_pages": 8.5,
       "avg_score": 3.0
     }
   ],
