@@ -183,12 +183,6 @@
   ],
   "Englewood": [
     {
-      "date": "2026-10-19",
-      "sessions": 27,
-      "avg_pages": 6.5,
-      "avg_score": 3.0
-    },
-    {
       "date": "2026-10-20",
       "sessions": 23,
       "avg_pages": 6.3,
@@ -361,6 +355,12 @@
       "sessions": 23,
       "avg_pages": 5.7,
       "avg_score": 3.0
+    },
+    {
+      "date": "2026-12-09",
+      "sessions": 15,
+      "avg_pages": 7.5,
+      "avg_score": 2.7
     }
   ]
 }
