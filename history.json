@@ -1,12 +1,6 @@
 {
   "Teaneck": [
     {
-      "date": "2026-10-22",
-      "sessions": 26,
-      "avg_pages": 8.3,
-      "avg_score": 3.0
-    },
-    {
       "date": "2026-10-25",
       "sessions": 35,
       "avg_pages": 7.9,
@@ -179,6 +173,12 @@
       "sessions": 17,
       "avg_pages": 7.7,
       "avg_score": 3.0
+    },
+    {
+      "date": "2026-12-10",
+      "sessions": 32,
+      "avg_pages": 8.0,
+      "avg_score": 2.9
     }
   ],
   "Englewood": [
