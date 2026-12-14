@@ -106,24 +106,18 @@ Sessions:
 
 # ─── SESSION QUALITY ──────────────────────────────────────────────────────────
 
-def generate_session_quality(data: dict) -> dict:
-    """
-    Returns:
-    {
-        academic:  [{name, reason}, ...],
-        behavioral: [{name, reason}, ...],
-        qc:        [{name, reason}, ...],
-    }
-    """
+def build_session_quality_prompt(data: dict) -> str:
     session_lines = "\n---\n".join(
         f"Student: {s['name']}\n"
         f"Session notes: \"{s['session_notes']}\"\n"
         f"Pages: {s['pages']}/{s['goal'] or 'N/A'}\n"
-        f"LP assigned: {'yes' if s['lp_assigned'] else 'NO - MISSING'}"
+        f"LP assigned: {'yes' if s['lp_assigned'] else 'NO - MISSING'}\n"
+        f"Assessment: {s.get('assessment') or 'none'}\n"
+        f"Schoolwork: {s.get('schoolwork_description') or 'none'}"
         for s in data["sessions"]
     )
 
-    prompt = f"""Analyze each student session below and flag genuine issues in these three categories:
+    return f"""Analyze each student session below and flag genuine issues in these three categories:
 
 ACADEMIC — student is struggling, confused, or significantly below page goal with no explanation \
 in the notes. Look for: "confused", "struggled", "didn't understand", "needs help", pages far \
@@ -135,6 +129,12 @@ BEHAVIORAL — behavioral concerns explicitly mentioned. Look for: "distracted",
 QC — session summary note is not suitable to share with parents: too short (under one full sentence), \
 purely generic ("had a great session" with zero specifics), or missing entirely.
 
+MISSING LEARNING PLAN: a blank learning plan ("LP assigned: NO - MISSING") is expected when the \
+student spent the session on an assessment (the Assessment field is filled, or the notes describe a \
+pre/post assessment or progress check) or on homework, test prep or studying (the notes or the \
+Schoolwork field say so). Do not mention a missing learning plan for those sessions, in any category. \
+Mention it only when neither explanation applies.
+
 For each flag, output exactly:
 CATEGORY: [ACADEMIC or BEHAVIORAL or QC]
 STUDENT: [name]
@@ -144,6 +144,18 @@ Only flag genuine issues. If a category has no flags, output nothing for it.
 
 Sessions:
 {session_lines}"""
+
+
+def generate_session_quality(data: dict) -> dict:
+    """
+    Returns:
+    {
+        academic:  [{name, reason}, ...],
+        behavioral: [{name, reason}, ...],
+        qc:        [{name, reason}, ...],
+    }
+    """
+    prompt = build_session_quality_prompt(data)
 
     response = client.messages.create(
         model=MODEL,
