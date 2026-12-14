@@ -11,8 +11,6 @@ from playwright.sync_api import sync_playwright
 # ─── CONFIGURATION ────────────────────────────────────────────────────────────
 RADIUS_LOGIN_URL  = "https://radius.mathnasium.com"
 RADIUS_REPORT_URL = "https://radius.mathnasium.com/DigitalWorkoutPlan/Report"
-RADIUS_USERNAME   = os.environ["RADIUS_USERNAME"]
-RADIUS_PASSWORD   = os.environ["RADIUS_PASSWORD"]
 DOWNLOAD_DIR      = os.path.join(os.path.dirname(__file__), "downloads")
 
 # Center values from the AllCenterListMultiSelect dropdown
@@ -23,7 +21,18 @@ CENTER_VALUES = {
 # ──────────────────────────────────────────────────────────────────────────────
 
 
-def scrape_radius_report(center_name: str, target_date: date = None) -> str:
+def scrape_radius_report(center_name: str, target_date: date = None, attempts: int = 2) -> str:
+    """Download the DWP report, retrying once if Radius is slow."""
+    for attempt in range(1, attempts + 1):
+        try:
+            return _scrape_once(center_name, target_date)
+        except Exception as e:
+            if attempt == attempts:
+                raise
+            print(f"[scrape] Attempt {attempt} failed ({type(e).__name__}: {e}) — retrying ...")
+
+
+def _scrape_once(center_name: str, target_date: date = None) -> str:
     """
     Logs into Radius, selects the given center, runs the DWP report for
     target_date, downloads the Excel file, and returns the local file path.
@@ -45,19 +54,25 @@ def scrape_radius_report(center_name: str, target_date: date = None) -> str:
 
         # ── Step 1: Log in ────────────────────────────────────────────────────
         print(f"[scrape] Logging into Radius ...")
-        page.goto(RADIUS_LOGIN_URL)
-        page.wait_for_load_state("networkidle")
+        # Radius keeps background connections open, so "networkidle" sometimes
+        # never happens (this failed one center per night in Dec 2026).
+        # Wait for concrete signals instead.
+        page.goto(RADIUS_LOGIN_URL, wait_until="domcontentloaded")
+        page.wait_for_selector("#UserName", timeout=90000)
 
-        page.fill("#UserName", RADIUS_USERNAME)
-        page.fill("#Password", RADIUS_PASSWORD)
+        page.fill("#UserName", os.environ.get("RADIUS_USERNAME", ""))
+        page.fill("#Password", os.environ.get("RADIUS_PASSWORD", ""))
         page.click("#login")
-        page.wait_for_load_state("networkidle")
+        page.wait_for_url(lambda u: "/Account/Login" not in u, timeout=90000)
         print("[scrape] Logged in successfully.")
 
         # ── Step 2: Navigate to report page ───────────────────────────────────
         print(f"[scrape] Navigating to DWP report ...")
-        page.goto(RADIUS_REPORT_URL)
-        page.wait_for_load_state("networkidle")
+        page.goto(RADIUS_REPORT_URL, wait_until="domcontentloaded")
+        page.wait_for_function(
+            "window.jQuery && jQuery('#AllCenterListMultiSelect').data('kendoMultiSelect')"
+            " && jQuery('#dwpFromDate').data('kendoDatePicker')",
+            timeout=90000)
 
         # ── Step 3: Select center from Kendo multiselect ──────────────────────
         # The underlying <select> is hidden by Kendo UI, so we set its value
@@ -97,8 +112,7 @@ def scrape_radius_report(center_name: str, target_date: date = None) -> str:
         # ── Step 5: Click Search ──────────────────────────────────────────────
         print("[scrape] Running search ...")
         page.click("#btnsearch")
-        page.wait_for_load_state("networkidle")
-        page.wait_for_timeout(2000)
+        page.wait_for_timeout(5000)
 
         # ── Step 6: Download Excel export ─────────────────────────────────────
         print("[scrape] Downloading Excel export ...")

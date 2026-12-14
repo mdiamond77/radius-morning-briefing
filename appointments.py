@@ -40,14 +40,14 @@ def fetch_appointments(report_date: date) -> list[dict]:
                 page.fill("#Password", password)
                 page.click("#login")
                 # Radius pages often never reach "networkidle" — wait for concrete signals.
-                page.wait_for_url(lambda u: "/Account/Login" not in u, timeout=60000)
+                page.wait_for_url(lambda u: "/Account/Login" not in u, timeout=90000)
 
                 print(f"[appointments] Loading appointments for {day} ...")
                 page.goto(RADIUS_APPT_URL, wait_until="domcontentloaded")
                 page.wait_for_function(
                     "window.jQuery && jQuery('#appointmentsGrid').data('kendoGrid')"
                     " && jQuery('#startDateSelect').data('kendoDatePicker')",
-                    timeout=60000)
+                    timeout=90000)
                 page.evaluate("$('#appointmentsGrid').data('kendoGrid').dataSource.pageSize(2000);")
                 result = page.evaluate(f"""
                     (async function() {{
