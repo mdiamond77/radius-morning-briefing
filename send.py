@@ -206,13 +206,12 @@ def _absences_section(absences) -> str:
                     f'<td style="padding:5px 8px;font-size:13px;color:{label_color};"><b>{a["name"]}</b>{account}{tags}</td></tr>')
         return f'<table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">{out}</table>'
 
-    ns, lc, cc = absences["no_shows"], absences["late_cancels"], absences["cancelled_count"]
+    ns, lc = absences["no_shows"], absences["late_cancels"]
     html = ""
     html += f'<p style="font-size:13px;font-weight:700;color:#c8271e;margin:4px 0 6px;">No-shows ({len(ns)})</p>'
     html += rows(ns, "#1a1a1a") if ns else '<p style="font-size:13px;font-style:italic;color:#166534;margin:0 0 10px;">&#10003; None</p>'
     html += f'<p style="font-size:13px;font-weight:700;color:#b45309;margin:4px 0 6px;">Late cancels ({len(lc)})</p>'
     html += rows(lc, "#1a1a1a") if lc else '<p style="font-size:13px;font-style:italic;color:#166534;margin:0 0 10px;">&#10003; None</p>'
-    html += f'<p style="font-size:12px;color:#777;margin:8px 0 0;">Plus {cc} regular cancellation{"" if cc == 1 else "s"} (not listed).</p>'
     return html
 
 
