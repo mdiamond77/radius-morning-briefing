@@ -2,7 +2,7 @@ name: Nightly Daily Summary
 
 on:
   schedule:
-    - cron: "0 3 * * *"
+    - cron: "17 3 * * *"  # 3:17 UTC = 10:17pm EST / 11:17pm EDT; odd minute avoids top-of-hour queue
   workflow_dispatch:
 
 jobs:
