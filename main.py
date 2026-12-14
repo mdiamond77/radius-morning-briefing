@@ -81,6 +81,19 @@ def run(center_name: str = None, xlsx_path: str = None,
     print(f"    DWP: {data['total_sessions']} sessions, {data['unique_students']} students ({data.get('private_sessions', 0)} private)")
     print(f"    Enrollment: {len(enrollment_data['this_month'])} new this month, roster {enrollment_data['active_roster']}")
 
+    # ── Step 3b: No-shows / late cancels (never blocks the email) ──────────────
+    print("=== Step 3b: Pulling appointments for no-shows / cancels ===")
+    absences = None
+    try:
+        from appointments import fetch_appointments, summarize_absences
+        appts = fetch_appointments(report_date)
+        absences = summarize_absences(appts, center_name, report_date,
+                                      {s["name"] for s in data["sessions"]})
+        print(f"    {len(absences['no_shows'])} no-shows, {len(absences['late_cancels'])} late cancels, "
+              f"{absences['cancelled_count']} cancelled")
+    except Exception as e:
+        print(f"    Warning: could not load appointments — {e!r}")
+
     # ── Step 4: Generate AI content ────────────────────────────────────────────
     print("=== Step 4: Generating AI content ===")
     ai = generate_all(data)
@@ -91,7 +104,7 @@ def run(center_name: str = None, xlsx_path: str = None,
 
     # ── Step 5: Send ───────────────────────────────────────────────────────────
     print("=== Step 5: Sending email ===")
-    send_report(data, ai, enrollment_data, report_date, history=history)
+    send_report(data, ai, enrollment_data, report_date, history=history, absences=absences)
 
     # ── Step 6: Persist daily stats to history.json ────────────────────────────
     print("=== Step 6: Updating history ===")

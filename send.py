@@ -187,8 +187,37 @@ def _history_block(history: list[dict]) -> str:
     </div>"""
 
 
+def _absences_section(absences) -> str:
+    """No-shows / late cancels box. absences=None means the Radius pull failed."""
+    if absences is None:
+        return ('<p style="font-size:13px;color:#b45309;margin:4px 0;">&#9888; Couldn&rsquo;t load '
+                'appointments from Radius tonight &mdash; check Appointment Management directly.</p>')
+
+    def rows(items, label_color):
+        out = ""
+        for a in items:
+            tags = ""
+            if a.get("exception"):
+                tags += ' <span style="background:#f3f4f6;color:#555;border-radius:3px;padding:1px 6px;font-size:10px;">exception made</span>'
+            if a.get("in_dwp"):
+                tags += ' <span style="background:#fef3c7;color:#92400e;border-radius:3px;padding:1px 6px;font-size:10px;">has a DWP session &mdash; check status</span>'
+            account = f'<span style="color:#999;font-size:11px;"> &middot; {a["account"]}</span>' if a.get("account") else ""
+            out += (f'<tr><td style="padding:5px 8px;font-size:13px;color:#555;white-space:nowrap;width:70px;">{a["time"]}</td>'
+                    f'<td style="padding:5px 8px;font-size:13px;color:{label_color};"><b>{a["name"]}</b>{account}{tags}</td></tr>')
+        return f'<table width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:10px;">{out}</table>'
+
+    ns, lc, cc = absences["no_shows"], absences["late_cancels"], absences["cancelled_count"]
+    html = ""
+    html += f'<p style="font-size:13px;font-weight:700;color:#c8271e;margin:4px 0 6px;">No-shows ({len(ns)})</p>'
+    html += rows(ns, "#1a1a1a") if ns else '<p style="font-size:13px;font-style:italic;color:#166534;margin:0 0 10px;">&#10003; None</p>'
+    html += f'<p style="font-size:13px;font-weight:700;color:#b45309;margin:4px 0 6px;">Late cancels ({len(lc)})</p>'
+    html += rows(lc, "#1a1a1a") if lc else '<p style="font-size:13px;font-style:italic;color:#166534;margin:0 0 10px;">&#10003; None</p>'
+    html += f'<p style="font-size:12px;color:#777;margin:8px 0 0;">Plus {cc} regular cancellation{"" if cc == 1 else "s"} (not listed).</p>'
+    return html
+
+
 def render_email(data: dict, ai: dict, enrollment_data: dict = None,
-                 history: list[dict] = None) -> str:
+                 history: list[dict] = None, absences=None) -> str:
     enrollment_data = enrollment_data or {}
     history_block   = _history_block(history or [])
 
@@ -443,6 +472,11 @@ def render_email(data: dict, ai: dict, enrollment_data: dict = None,
 
   <div style="padding:24px 28px;">
 
+    <!-- NO-SHOWS / CANCELS -->
+    {section("No-Shows &amp; Late Cancels", "From Radius Appointment Management")}
+      {_absences_section(absences)}
+    {section_end()}
+
     <!-- INTERNAL NOTES -->
     {section("Internal Notes", "Instructor-flagged items for the Center Director")}
       {internal_html}
@@ -531,13 +565,14 @@ def render_email(data: dict, ai: dict, enrollment_data: dict = None,
 
 
 def send_report(data: dict, ai: dict, enrollment_data: dict = None,
-                report_date: date = None, history: list[dict] = None) -> None:
+                report_date: date = None, history: list[dict] = None,
+                absences=None) -> None:
     if report_date is None:
         report_date = date.today()
 
     recipients = [r.strip() for r in RECIPIENTS.split(",") if r.strip()]
     subject    = f"Daily Summary \u2014 {CENTER_NAME} \u2014 {data['report_date']}"
-    html_body  = render_email(data, ai, enrollment_data or {}, history or [])
+    html_body  = render_email(data, ai, enrollment_data or {}, history or [], absences)
 
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject
