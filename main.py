@@ -35,6 +35,16 @@ def run(center_name: str = None, xlsx_path: str = None,
     if center_name is None:
         center_name = os.environ.get("CENTER_NAME", "Teaneck")
 
+    # ── Duplicate guard ────────────────────────────────────────────────────────
+    # The nightly run is started by an Apps Script timer, and GitHub's own
+    # (often hours-late) cron stays on as a backup. If tonight's email already
+    # went out (history.json has this center + date), don't send it again.
+    # Set FORCE_SEND=true to re-send on purpose.
+    if os.environ.get("FORCE_SEND", "").lower() != "true" and \
+       any(e["date"] == report_date.isoformat() for e in get_recent(center_name, days=60)):
+        print(f"Already sent {center_name} for {report_date} — skipping (set FORCE_SEND=true to re-send).")
+        return
+
     # ── Step 1: Scrape DWP report ──────────────────────────────────────────────
     if xlsx_path is None:
         print(f"=== Step 1: Scraping DWP report for {center_name} ===")

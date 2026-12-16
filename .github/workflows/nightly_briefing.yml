@@ -4,6 +4,17 @@ on:
   schedule:
     - cron: "17 3 * * *"  # 3:17 UTC = 10:17pm EST / 11:17pm EDT; odd minute avoids top-of-hour queue
   workflow_dispatch:
+    inputs:
+      force:
+        description: "Re-send even if tonight's email already went out"
+        type: boolean
+        default: false
+
+# One nightly run at a time: if the Apps Script start and GitHub's backup cron
+# overlap, the second waits, then sees history.json and skips.
+concurrency:
+  group: nightly-daily-summary
+  cancel-in-progress: false
 
 jobs:
   teaneck-briefing:
@@ -14,6 +25,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          ref: main   # latest main, so a queued run sees history.json from the run before it
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -34,6 +47,7 @@ jobs:
           REPORT_RECIPIENTS: ${{ secrets.REPORT_RECIPIENTS }}
           CENTER_NAME: ${{ secrets.CENTER_NAME }}
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          FORCE_SEND: ${{ inputs.force }}
         run: python main.py --center Teaneck
       - name: Upload debug screenshot
         if: always()
@@ -51,6 +65,8 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+        with:
+          ref: main   # latest main, so a queued run sees history.json from the run before it
       - name: Set up Python
         uses: actions/setup-python@v7
         with:
@@ -71,4 +87,5 @@ jobs:
           REPORT_RECIPIENTS: ${{ secrets.ENGLEWOOD_RECIPIENTS }}
           CENTER_NAME: ${{ secrets.ENGLEWOOD_CENTER_NAME }}
           GH_USERNAME: ${{ secrets.GH_USERNAME }}
+          FORCE_SEND: ${{ inputs.force }}
         run: python main.py --center Englewood
