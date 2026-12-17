@@ -35,6 +35,18 @@ def run(center_name: str = None, xlsx_path: str = None,
     if center_name is None:
         center_name = os.environ.get("CENTER_NAME", "Teaneck")
 
+    # ── Too-early guard ────────────────────────────────────────────────────────
+    # The report date is "yesterday in UTC". A GitHub backup run that starts
+    # more than ~20 hours late (after 7pm ET) would land on *today* while
+    # sessions are still happening, send a partial-day email, and then block
+    # the real one. Never report on today's Eastern date before 9pm ET.
+    from datetime import datetime
+    from zoneinfo import ZoneInfo
+    now_et = datetime.now(ZoneInfo("America/New_York"))
+    if report_date >= now_et.date() and now_et.hour < 21:
+        print(f"{report_date} isn't over yet in Eastern time ({now_et:%-I:%M %p}) — skipping.")
+        return
+
     # ── Duplicate guard ────────────────────────────────────────────────────────
     # The nightly run is started by an Apps Script timer, and GitHub's own
     # (often hours-late) cron stays on as a backup. If tonight's email already
